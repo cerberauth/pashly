@@ -1,0 +1,2 @@
+go test fuzz v1
+string("$pbkdf2-sha1$i=1$00$\r")

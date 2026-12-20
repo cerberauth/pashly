@@ -50,6 +50,9 @@ func (b bcryptAlgorithm) Encode(r Result) (string, error) {
 }
 
 func (b bcryptAlgorithm) Decode(encoded string) (Result, error) {
+	if !bcryptRE.MatchString(encoded) {
+		return Result{}, fmt.Errorf("not a valid bcrypt hash")
+	}
 	cost, err := bcrypt.Cost([]byte(encoded))
 	if err != nil {
 		return Result{}, err
@@ -66,6 +69,9 @@ func (bcryptAlgorithm) Detect(encoded string) bool {
 }
 
 func (b bcryptAlgorithm) Verify(password []byte, encoded string) (bool, error) {
+	if _, err := b.Decode(encoded); err != nil {
+		return false, err
+	}
 	err := bcrypt.CompareHashAndPassword([]byte(encoded), password)
 	if err != nil {
 		if err == bcrypt.ErrMismatchedHashAndPassword {

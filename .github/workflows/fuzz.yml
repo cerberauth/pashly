@@ -1,0 +1,43 @@
+name: Fuzz
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: ./internal/hash
+            target: FuzzDecode
+          - package: ./internal/hash
+            target: FuzzVerify
+          - package: ./internal/target
+            target: FuzzDecode
+          - package: ./cmd
+            target: FuzzResolveHash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Fuzz ${{ matrix.package }} ${{ matrix.target }}
+        run: go test ${{ matrix.package }} -run='^$' -fuzz='^${{ matrix.target }}$' -fuzztime=30s -fuzzminimizetime=5s
