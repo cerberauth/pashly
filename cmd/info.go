@@ -2,7 +2,10 @@ package cmd
 
 import (
 	"fmt"
+	"io"
+	"os"
 	"sort"
+	"strings"
 
 	"github.com/cerberauth/pashly/internal/hash"
 	"github.com/spf13/cobra"
@@ -11,14 +14,26 @@ import (
 var (
 	infoFormat    string
 	infoAlgorithm string
+	infoHashFile  string
+	infoStdin     bool
 )
 
 var infoCmd = &cobra.Command{
-	Use:   "info <hash>",
+	Use:   "info [hash]",
 	Short: "Detect the algorithm, encoding, and parameters of a hash",
-	Args:  cobra.ExactArgs(1),
+	Long: `Detect the algorithm, encoding, and parameters of a hash.
+
+The hash is read from the positional argument, from --hash-file, or from
+stdin (--stdin, or "-" as the argument). Prefer --hash-file or stdin for
+multi-line JSON targets (auth0, okta, keycloak) and to keep the hash out of
+shell history and process listings.`,
+	Args: cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		resolved, err := resolveHash(args[0], infoAlgorithm)
+		encoded, err := readInfoHash(args)
+		if err != nil {
+			return err
+		}
+		resolved, err := resolveHash(encoded, infoAlgorithm)
 		if err != nil {
 			return err
 		}
@@ -106,7 +121,47 @@ func paramsToMap(algorithmID string, p hash.Params) map[string]any {
 	return out
 }
 
+// readInfoHash resolves exactly one of the positional argument, --hash-file
+// or stdin (--stdin, or "-" as the argument) into a hash, with surrounding
+// whitespace trimmed. Stdin is read in full so multi-line JSON works.
+func readInfoHash(args []string) (string, error) {
+	fromStdin := infoStdin || (len(args) == 1 && args[0] == "-")
+	positional := len(args) == 1 && args[0] != "-"
+
+	set := 0
+	for _, b := range []bool{positional, infoHashFile != "", fromStdin} {
+		if b {
+			set++
+		}
+	}
+	if set == 0 {
+		return "", fmt.Errorf("one of a hash argument, --hash-file, or --stdin is required")
+	}
+	if set > 1 {
+		return "", fmt.Errorf("the hash argument, --hash-file, and --stdin are mutually exclusive")
+	}
+
+	switch {
+	case positional:
+		return strings.TrimSpace(args[0]), nil
+	case infoHashFile != "":
+		data, err := os.ReadFile(infoHashFile)
+		if err != nil {
+			return "", fmt.Errorf("reading hash file: %w", err)
+		}
+		return strings.TrimSpace(string(data)), nil
+	default:
+		data, err := io.ReadAll(os.Stdin)
+		if err != nil {
+			return "", fmt.Errorf("reading hash from stdin: %w", err)
+		}
+		return strings.TrimSpace(string(data)), nil
+	}
+}
+
 func init() {
 	infoCmd.Flags().StringVar(&infoFormat, "format", "plain", "output format: plain | json")
 	infoCmd.Flags().StringVar(&infoAlgorithm, "algorithm", "", "override algorithm/target auto-detection")
+	infoCmd.Flags().StringVar(&infoHashFile, "hash-file", "", "read hash to inspect from file")
+	infoCmd.Flags().BoolVar(&infoStdin, "stdin", false, "read hash to inspect from stdin")
 }
