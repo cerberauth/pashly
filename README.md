@@ -126,8 +126,8 @@ store is actually using before planning a migration.
 | `argon2i` | yes | yes | PHC string format |
 | `bcrypt` | yes | yes | native `$2a$/$2b$/$2y$` encoding |
 | `scrypt` | yes | yes | pashly's own PHC-style convention (`ln=`) |
-| `pbkdf2-sha256` | yes | yes | PHC-style, passlib convention |
-| `pbkdf2-sha512` | yes | yes | PHC-style, passlib convention |
+| `pbkdf2-sha256` | yes | yes | PHC-style, pashly convention (`i=`, not passlib-compatible) |
+| `pbkdf2-sha512` | yes | yes | PHC-style, pashly convention (`i=`, not passlib-compatible) |
 | `pbkdf2-sha1` | yes | yes | legacy interop only; never the default |
 | `md5-crypt` | no | yes | legacy (`$1$`); verify/info only |
 | `sha256-crypt` | no | yes | legacy (`$5$`); verify/info only |

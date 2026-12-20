@@ -11,8 +11,9 @@ import (
 
 // scryptRE matches pashly's scrypt PHC-style convention:
 // $scrypt$ln=<log2N>,r=<r>,p=<p>$<salt>$<hash>
-// (there is no single dominant PHC form for scrypt in the wild; this
-// follows the "ln" convention used by Rust's scrypt crate and passlib).
+// (there is no single dominant PHC form for scrypt in the wild; this uses
+// the "ln" parameter name of Rust's scrypt crate and is not passlib's
+// format).
 var scryptRE = regexp.MustCompile(`^\$scrypt\$ln=(\d+),r=(\d+),p=(\d+)\$([^$]+)\$([^$]+)$`)
 
 // scryptDefaults follows the current OWASP Password Storage Cheat Sheet:

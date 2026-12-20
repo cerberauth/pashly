@@ -13,8 +13,10 @@ import (
 )
 
 // pbkdf2RE matches $pbkdf2-<sha1|sha256|sha512>$i=<iterations>$<salt>$<hash>,
-// following passlib's widely-deployed PHC id convention (there is no
-// RFC-registered PHC id for pbkdf2).
+// as pashly's own PHC-style convention. It is not passlib-compatible:
+// passlib uses $pbkdf2-sha256$<rounds>$<ab64 salt>$<ab64 checksum> with no
+// "i=" and an adapted base64 alphabet. There is no RFC-registered PHC id
+// for pbkdf2.
 var pbkdf2RE = regexp.MustCompile(`^\$pbkdf2-(sha1|sha256|sha512)\$i=(\d+)\$([^$]+)\$([^$]+)$`)
 
 // pbkdf2Prefix is the PHC id prefix shared by every pbkdf2-* algorithm ID.
