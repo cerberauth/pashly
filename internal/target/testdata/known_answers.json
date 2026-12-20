@@ -1,0 +1,55 @@
+[
+  {
+    "target": "django",
+    "upstream": "Django 6.1 tests/auth_tests/test_hashers.py (test_pbkdf2)",
+    "password": "lètmein",
+    "hash": "pbkdf2_sha256$1500000$seasalt$P4UiMPVduVWIL/oS1GzH+IofsccjJNM5hUTikBvi5to=",
+    "reencode": true
+  },
+  {
+    "target": "django",
+    "upstream": "Django 6.1 tests/auth_tests/test_hashers.py (test_low_level_pbkdf2)",
+    "password": "lètmein",
+    "hash": "pbkdf2_sha256$1500000$seasalt2$xWKIh704updzhxL+vMfPbhVsHljK62FyE988AtcoHU4=",
+    "reencode": true
+  },
+  {
+    "target": "keycloak",
+    "upstream": "Keycloak 24.0.4 realm export (migration-realm-24.0.4.json, master realm admin user), pbkdf2-sha256 with a 64-byte key",
+    "password": "admin",
+    "hash": "{\"type\":\"password\",\"credentialData\":\"{\\\"hashIterations\\\":27500,\\\"algorithm\\\":\\\"pbkdf2-sha256\\\",\\\"additionalParameters\\\":{}}\",\"secretData\":\"{\\\"value\\\":\\\"OnsOPGVN5ku0lAuW+6IUMhiYyre5C9itUlMBH9xtQgWYYqeYG3kiRkWrdBVWfvv1t5F4r7FnNLqQzZ7R5Fna2w==\\\",\\\"salt\\\":\\\"WQWgqINSHrX0yk5oIl4xpw==\\\",\\\"additionalParameters\\\":{}}\"}"
+  },
+  {
+    "target": "okta",
+    "upstream": "Okta Users API v1 (POST /api/v1/users) imported BCRYPT password hash shape (no saltOrder), per Okta docs as of 2026-12, around the OpenBSD bcrypt test vector",
+    "password": "U*U",
+    "hash": "{\"algorithm\":\"BCRYPT\",\"workFactor\":5,\"salt\":\"CCCCCCCCCCCCCCCCCCCCC.\",\"value\":\"E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW\"}"
+  },
+  {
+    "target": "auth0",
+    "upstream": "Auth0 Management API v2 bulk user import (POST /api/v2/jobs/users-imports) custom_password_hash (bcrypt, utf8), per Auth0 docs as of 2026-12, around the OpenBSD bcrypt test vector",
+    "password": "U*U",
+    "hash": "{\"algorithm\":\"bcrypt\",\"hash\":{\"value\":\"$2a$05$CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW\",\"encoding\":\"utf8\"}}"
+  },
+  {
+    "target": "aspnet-identity",
+    "upstream": "Microsoft.Extensions.Identity.Core 8.0.10 PasswordHasher<T> V3 (dotnet SDK 8.0.131)",
+    "password": "correct horse battery staple",
+    "hash": "AQAAAAIAAYagAAAAEBfcD4cjUNB4CudYVh4hiPqZ5d5Tp8qfx4iI4RDx0QWMa3OQ46+HxACC9P+38rzRbw==",
+    "reencode": true
+  },
+  {
+    "target": "aspnet-identity",
+    "upstream": "Microsoft.Extensions.Identity.Core 8.0.10 PasswordHasher<T> V3 (dotnet SDK 8.0.131)",
+    "password": "password123",
+    "hash": "AQAAAAIAAYagAAAAEL5LYnOQ9X2MLZU183oQp5BMNlu6IJXJ/W93KjkQW3N6N2Iml6+F7IS79ZT62KyE+Q==",
+    "reencode": true
+  },
+  {
+    "target": "wordpress",
+    "upstream": "WordPress 6.8 wp_hash_password() on PHP 8.3 (bcrypt cost 4)",
+    "password": "correct horse battery staple",
+    "hash": "$wp$2y$04$CJbTd7D7r3NEIEQhv9x0zuuZ.dw.4ZT4whKecDlb0xsd8KKVydw2K",
+    "reencode": true
+  }
+]
