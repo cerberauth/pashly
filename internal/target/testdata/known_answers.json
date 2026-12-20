@@ -21,13 +21,13 @@
   },
   {
     "target": "okta",
-    "upstream": "Okta ImportHashedPassword BCRYPT shape (no saltOrder) around the OpenBSD bcrypt test vector",
+    "upstream": "Okta Users API v1 (POST /api/v1/users) imported BCRYPT password hash shape (no saltOrder), per Okta docs as of 2026-12, around the OpenBSD bcrypt test vector",
     "password": "U*U",
     "hash": "{\"algorithm\":\"BCRYPT\",\"workFactor\":5,\"salt\":\"CCCCCCCCCCCCCCCCCCCCC.\",\"value\":\"E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW\"}"
   },
   {
     "target": "auth0",
-    "upstream": "Auth0 bulk import custom_password_hash (bcrypt, utf8) around the OpenBSD bcrypt test vector",
+    "upstream": "Auth0 Management API v2 bulk user import (POST /api/v2/jobs/users-imports) custom_password_hash (bcrypt, utf8), per Auth0 docs as of 2026-12, around the OpenBSD bcrypt test vector",
     "password": "U*U",
     "hash": "{\"algorithm\":\"bcrypt\",\"hash\":{\"value\":\"$2a$05$CCCCCCCCCCCCCCCCCCCCC.E5YPO9kmyuRGyh0XouQYb4YMJKvyOeW\",\"encoding\":\"utf8\"}}"
   },
