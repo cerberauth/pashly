@@ -58,8 +58,8 @@ func (a argon2Algorithm) DefaultParams() Params {
 }
 
 func (a argon2Algorithm) Hash(password []byte, params Params) (Result, error) {
-	p := fillArgon2Defaults(a.variant, params)
-	if err := validateArgon2Params(p); err != nil {
+	p := params.WithDefaults(a.DefaultParams())
+	if err := p.Validate(a.ID()); err != nil {
 		return Result{}, err
 	}
 	salt, err := randomSalt(p.SaltLength)
@@ -71,26 +71,6 @@ func (a argon2Algorithm) Hash(password []byte, params Params) (Result, error) {
 		return Result{}, err
 	}
 	return Result{Algorithm: a.ID(), Params: p, Salt: salt, Key: key}, nil
-}
-
-func fillArgon2Defaults(variant string, p Params) Params {
-	d := argon2Defaults[variant]
-	if p.Memory == 0 {
-		p.Memory = d.Memory
-	}
-	if p.Time == 0 {
-		p.Time = d.Time
-	}
-	if p.Parallelism == 0 {
-		p.Parallelism = d.Parallelism
-	}
-	if p.SaltLength == 0 {
-		p.SaltLength = d.SaltLength
-	}
-	if p.KeyLength == 0 {
-		p.KeyLength = d.KeyLength
-	}
-	return p
 }
 
 // deriveArgon2 validates p itself so the narrowing conversions below are
@@ -142,7 +122,7 @@ func (a argon2Algorithm) Decode(encoded string) (Result, error) {
 		Time:        uint32(time),        // #nosec G115 -- parsed with bitSize 32
 		Parallelism: uint32(parallelism), // #nosec G115 -- parsed with bitSize 32
 	}
-	if err := validateArgon2Params(params); err != nil {
+	if err := params.Validate(a.ID()); err != nil {
 		return Result{}, err
 	}
 	salt, err := b64Decode(m[6])

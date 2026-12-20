@@ -52,10 +52,7 @@ func (w wordpressAdapter) Hash(password []byte, params hash.Params) (hash.Result
 	if err != nil {
 		return hash.Result{}, err
 	}
-	if params.Cost == 0 {
-		params.Cost = wordpressDefaultCost
-	}
-	return algo.Hash(w.PreparePassword(bytes.TrimSpace(password)), params)
+	return algo.Hash(w.PreparePassword(bytes.TrimSpace(password)), params.WithDefaults(w.DefaultParams()))
 }
 
 func (w wordpressAdapter) Encode(r hash.Result) (string, error) {

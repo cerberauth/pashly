@@ -28,8 +28,8 @@ func (scryptAlgorithm) LegacyOnly() bool { return false }
 func (scryptAlgorithm) DefaultParams() Params { return scryptDefaultParams }
 
 func (s scryptAlgorithm) Hash(password []byte, params Params) (Result, error) {
-	p := fillScryptDefaults(params)
-	if err := validateScryptParams(p.N, p.R, p.P); err != nil {
+	p := params.WithDefaults(s.DefaultParams())
+	if err := p.Validate(s.ID()); err != nil {
 		return Result{}, err
 	}
 	salt, err := randomSalt(p.SaltLength)
@@ -41,26 +41,6 @@ func (s scryptAlgorithm) Hash(password []byte, params Params) (Result, error) {
 		return Result{}, err
 	}
 	return Result{Algorithm: s.ID(), Params: p, Salt: salt, Key: key}, nil
-}
-
-func fillScryptDefaults(p Params) Params {
-	d := scryptDefaultParams
-	if p.N == 0 {
-		p.N = d.N
-	}
-	if p.R == 0 {
-		p.R = d.R
-	}
-	if p.P == 0 {
-		p.P = d.P
-	}
-	if p.SaltLength == 0 {
-		p.SaltLength = d.SaltLength
-	}
-	if p.KeyLength == 0 {
-		p.KeyLength = d.KeyLength
-	}
-	return p
 }
 
 func (scryptAlgorithm) Encode(r Result) (string, error) {
@@ -86,7 +66,7 @@ func (s scryptAlgorithm) Decode(encoded string) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("invalid scrypt p %q: %w", m[3], err)
 	}
-	if err := validateScryptParams(1<<ln, r, p); err != nil {
+	if err := (Params{N: 1 << ln, R: r, P: p}).Validate(s.ID()); err != nil {
 		return Result{}, err
 	}
 	salt, err := b64Decode(m[4])

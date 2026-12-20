@@ -29,10 +29,11 @@ func (bcryptAlgorithm) DefaultParams() Params {
 // generation and produces its own native $2a$ string; pashly does not
 // re-encode bcrypt output.
 func (b bcryptAlgorithm) Hash(password []byte, params Params) (Result, error) {
-	cost := params.Cost
-	if cost == 0 {
-		cost = bcryptDefaultCost
+	params = params.WithDefaults(b.DefaultParams())
+	if err := params.Validate(b.ID()); err != nil {
+		return Result{}, err
 	}
+	cost := params.Cost
 	encoded, err := bcrypt.GenerateFromPassword(password, cost)
 	if err != nil {
 		return Result{}, err

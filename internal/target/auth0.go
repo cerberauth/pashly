@@ -28,10 +28,7 @@ func (a auth0Adapter) Hash(password []byte, params hash.Params) (hash.Result, er
 	if err != nil {
 		return hash.Result{}, err
 	}
-	if params.Cost == 0 {
-		params.Cost = auth0DefaultCost
-	}
-	return algo.Hash(password, params)
+	return algo.Hash(password, params.WithDefaults(a.DefaultParams()))
 }
 
 type auth0CustomPasswordHash struct {

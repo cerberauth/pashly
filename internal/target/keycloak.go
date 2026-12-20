@@ -31,10 +31,7 @@ func (k keycloakAdapter) Hash(password []byte, params hash.Params) (hash.Result,
 	if err != nil {
 		return hash.Result{}, err
 	}
-	if params.Iterations == 0 {
-		params.Iterations = keycloakDefaultIterations
-	}
-	return algo.Hash(password, params)
+	return algo.Hash(password, params.WithDefaults(k.DefaultParams()))
 }
 
 // keycloakCredential mirrors Keycloak's realm-export CredentialRepresentation,

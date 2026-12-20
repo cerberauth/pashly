@@ -63,17 +63,8 @@ func (p pbkdf2Algorithm) newHash() func() hash.Hash {
 }
 
 func (p pbkdf2Algorithm) Hash(password []byte, params Params) (Result, error) {
-	d := p.DefaultParams()
-	if params.Iterations == 0 {
-		params.Iterations = d.Iterations
-	}
-	if params.SaltLength == 0 {
-		params.SaltLength = d.SaltLength
-	}
-	if params.KeyLength == 0 {
-		params.KeyLength = d.KeyLength
-	}
-	if err := ValidatePBKDF2Iterations(params.Iterations); err != nil {
+	params = params.WithDefaults(p.DefaultParams())
+	if err := params.Validate(p.ID()); err != nil {
 		return Result{}, err
 	}
 	salt, err := randomSalt(params.SaltLength)
@@ -97,7 +88,7 @@ func (p pbkdf2Algorithm) Decode(encoded string) (Result, error) {
 	if err != nil {
 		return Result{}, fmt.Errorf("invalid pbkdf2 iterations %q: %w", m[2], err)
 	}
-	if err := ValidatePBKDF2Iterations(iterations); err != nil {
+	if err := (Params{Iterations: iterations}).Validate(p.ID()); err != nil {
 		return Result{}, err
 	}
 	salt, err := b64Decode(m[3])

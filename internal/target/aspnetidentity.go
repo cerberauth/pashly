@@ -46,16 +46,7 @@ func (a aspnetIdentityAdapter) Hash(password []byte, params hash.Params) (hash.R
 	if err != nil {
 		return hash.Result{}, err
 	}
-	if params.Iterations == 0 {
-		params.Iterations = aspnetDefaultIterCnt
-	}
-	if params.SaltLength == 0 {
-		params.SaltLength = aspnetDefaultSaltLen
-	}
-	if params.KeyLength == 0 {
-		params.KeyLength = aspnetDefaultKeyLen
-	}
-	return algo.Hash(password, params)
+	return algo.Hash(password, params.WithDefaults(a.DefaultParams()))
 }
 
 func (a aspnetIdentityAdapter) Encode(r hash.Result) (string, error) {

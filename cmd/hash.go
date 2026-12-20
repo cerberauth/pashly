@@ -47,7 +47,7 @@ var hashCmd = &cobra.Command{
 				return err
 			}
 			algorithmID = adapter.AlgorithmID()
-			params := fillMissingParams(paramsForAlgorithm(algorithmID, rawParams()), adapter.DefaultParams())
+			params := paramsForAlgorithm(algorithmID, rawParams()).WithDefaults(adapter.DefaultParams())
 
 			hashStart := time.Now()
 			result, err := adapter.Hash(password, params)
@@ -70,7 +70,7 @@ var hashCmd = &cobra.Command{
 			if algo.LegacyOnly() {
 				return fmt.Errorf("%s: %w", algorithmID, hash.ErrLegacyHashTarget)
 			}
-			params := fillMissingParams(paramsForAlgorithm(algorithmID, rawParams()), algo.DefaultParams())
+			params := paramsForAlgorithm(algorithmID, rawParams()).WithDefaults(algo.DefaultParams())
 
 			hashStart := time.Now()
 			result, err := algo.Hash(password, params)
@@ -125,42 +125,6 @@ func paramsForAlgorithm(algorithmID string, p hash.Params) hash.Params {
 		if hashIterations > 0 {
 			p.Iterations = hashIterations
 		}
-	}
-	return p
-}
-
-// fillMissingParams overlays defaults onto any zero-valued field of p, so
-// unset flags fall back to the algorithm/target's defaults.
-func fillMissingParams(p, defaults hash.Params) hash.Params {
-	if p.Cost == 0 {
-		p.Cost = defaults.Cost
-	}
-	if p.SaltLength == 0 {
-		p.SaltLength = defaults.SaltLength
-	}
-	if p.KeyLength == 0 {
-		p.KeyLength = defaults.KeyLength
-	}
-	if p.Parallelism == 0 {
-		p.Parallelism = defaults.Parallelism
-	}
-	if p.N == 0 {
-		p.N = defaults.N
-	}
-	if p.R == 0 {
-		p.R = defaults.R
-	}
-	if p.P == 0 {
-		p.P = defaults.P
-	}
-	if p.Memory == 0 {
-		p.Memory = defaults.Memory
-	}
-	if p.Time == 0 {
-		p.Time = defaults.Time
-	}
-	if p.Iterations == 0 {
-		p.Iterations = defaults.Iterations
 	}
 	return p
 }
