@@ -117,7 +117,10 @@ pashly verify --hash '$P$...' --algorithm phpass --stdin
 
 ```sh
 pashly info '$argon2id$v=19$m=19456,t=2,p=1$VEL4z...$80p0w...'
-pashly info --format json "$(cat ./user.hash)"
+pashly info --format json --hash-file ./user.hash
+
+# From stdin (keeps the hash out of shell history; works for multi-line JSON targets)
+cat ./keycloak-credential.json | pashly info --stdin
 ```
 
 Prints the detected (or `--algorithm`-forced) algorithm, its string

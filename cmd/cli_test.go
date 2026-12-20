@@ -38,7 +38,13 @@ func TestMain(m *testing.M) {
 
 func run(t *testing.T, args ...string) (stdout, stderr string, exitCode int) {
 	t.Helper()
+	return runStdin(t, "", args...)
+}
+
+func runStdin(t *testing.T, stdin string, args ...string) (stdout, stderr string, exitCode int) {
+	t.Helper()
 	cmd := exec.Command(binPath, append([]string{"--sqa-opt-out"}, args...)...)
+	cmd.Stdin = strings.NewReader(stdin)
 	var outBuf, errBuf bytes.Buffer
 	cmd.Stdout = &outBuf
 	cmd.Stderr = &errBuf
@@ -294,4 +300,64 @@ func TestHashAcceptsApplicableTuningFlags(t *testing.T) {
 		_, stderr, code := run(t, append([]string{"hash", "--password", "x"}, args...)...)
 		assert.Equal(t, 0, code, "%v: %s", args, stderr)
 	}
+}
+
+func TestInfoTrimsArgument(t *testing.T) {
+	hashOut, _, code := run(t, "hash", "--password", "pw", "-a", "pbkdf2-sha256", "--iterations", "1000")
+	require.Equal(t, 0, code)
+	encoded := splitNonEmptyLines(hashOut)[0]
+
+	stdout, stderr, code := run(t, "info", " "+encoded+" \n")
+	require.Equal(t, 0, code, stderr)
+	assert.Contains(t, stdout, "pbkdf2-sha256")
+}
+
+func TestInfoHashSources(t *testing.T) {
+	hashOut, _, code := run(t, "hash", "--password", "pw", "-a", "pbkdf2-sha256", "--iterations", "1000")
+	require.Equal(t, 0, code)
+	encoded := splitNonEmptyLines(hashOut)[0]
+
+	file := filepath.Join(t.TempDir(), "user.hash")
+	require.NoError(t, os.WriteFile(file, []byte(encoded+"\n"), 0o600))
+
+	stdout, stderr, code := run(t, "info", "--hash-file", file)
+	require.Equal(t, 0, code, stderr)
+	assert.Contains(t, stdout, "iterations: 1000")
+
+	for _, args := range [][]string{{"info", "--stdin"}, {"info", "-"}} {
+		stdout, stderr, code = runStdin(t, encoded+"\n", args...)
+		require.Equal(t, 0, code, "%v: %s", args, stderr)
+		assert.Contains(t, stdout, "iterations: 1000")
+	}
+}
+
+func TestInfoReadsMultiLineJSONFromStdin(t *testing.T) {
+	hashOut, _, code := run(t, "hash", "--password", "pw", "--target", "keycloak", "--iterations", "1000")
+	require.Equal(t, 0, code)
+	require.Contains(t, hashOut, "\n  ", "keycloak output should be multi-line JSON")
+
+	stdout, stderr, code := runStdin(t, hashOut, "info", "--stdin")
+	require.Equal(t, 0, code, stderr)
+	assert.Contains(t, stdout, "target:keycloak")
+	assert.Contains(t, stdout, "iterations: 1000")
+
+	file := filepath.Join(t.TempDir(), "keycloak.json")
+	require.NoError(t, os.WriteFile(file, []byte(hashOut), 0o600))
+	stdout, stderr, code = run(t, "info", "--hash-file", file)
+	require.Equal(t, 0, code, stderr)
+	assert.Contains(t, stdout, "target:keycloak")
+}
+
+func TestInfoHashSourceErrors(t *testing.T) {
+	_, stderr, code := run(t, "info")
+	assert.Equal(t, 2, code)
+	assert.Contains(t, stderr, "is required")
+
+	_, stderr, code = runStdin(t, "x", "info", "--stdin", "--hash-file", "x")
+	assert.Equal(t, 2, code)
+	assert.Contains(t, stderr, "mutually exclusive")
+
+	_, stderr, code = run(t, "info", "--hash-file", filepath.Join(t.TempDir(), "missing"))
+	assert.Equal(t, 2, code)
+	assert.Contains(t, stderr, "reading hash file")
 }
