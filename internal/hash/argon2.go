@@ -13,7 +13,9 @@ import (
 // argon2i equivalent.
 var argon2RE = regexp.MustCompile(`^\$(argon2id|argon2i)\$v=(\d+)\$m=(\d+),t=(\d+),p=(\d+)\$([^$]+)\$([^$]+)$`)
 
-const argon2Version = argon2.Version // 19
+// Argon2Version is the only argon2 version supported (0x13, v=19):
+// golang.org/x/crypto/argon2 does not implement the older 0x10 (v=16).
+const Argon2Version = argon2.Version // 19
 
 // Defaults follow the current OWASP Password Storage Cheat Sheet:
 // argon2id: m=19MiB (19456 KiB), t=2, p=1; argon2i: m=12MiB (12288 KiB), t=3, p=1.
@@ -110,7 +112,7 @@ func deriveArgon2(variant string, password, salt []byte, p Params) ([]byte, erro
 
 func (a argon2Algorithm) Encode(r Result) (string, error) {
 	return fmt.Sprintf("$%s$v=%d$m=%d,t=%d,p=%d$%s$%s",
-		a.variant, argon2Version, r.Params.Memory, r.Params.Time, r.Params.Parallelism,
+		a.variant, Argon2Version, r.Params.Memory, r.Params.Time, r.Params.Parallelism,
 		b64Encode(r.Salt), b64Encode(r.Key)), nil
 }
 
@@ -118,6 +120,10 @@ func (a argon2Algorithm) Decode(encoded string) (Result, error) {
 	m := argon2RE.FindStringSubmatch(encoded)
 	if m == nil || m[1] != a.variant {
 		return Result{}, fmt.Errorf("not a valid %s hash", a.variant)
+	}
+	version, err := strconv.ParseUint(m[2], 10, 32)
+	if err != nil || version != Argon2Version {
+		return Result{}, fmt.Errorf("unsupported argon2 version v=%s: only v=%d is supported", m[2], Argon2Version)
 	}
 	memory, err := strconv.ParseUint(m[3], 10, 32)
 	if err != nil {

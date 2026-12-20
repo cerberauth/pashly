@@ -238,3 +238,17 @@ func TestVerifyDetectsOktaBcryptPayload(t *testing.T) {
 	_, _, code = run(t, "verify", "--hash", payload, "--password", "wrong")
 	assert.Equal(t, 1, code)
 }
+
+func TestInfoShowsArgon2Version(t *testing.T) {
+	hashOut, _, code := run(t, "hash", "--password", "pw", "-a", "argon2id")
+	require.Equal(t, 0, code)
+	stdout, _, code := run(t, "info", splitNonEmptyLines(hashOut)[0])
+	require.Equal(t, 0, code)
+	assert.Contains(t, stdout, "version: 19")
+}
+
+func TestInfoRejectsArgon2OldVersion(t *testing.T) {
+	_, stderr, code := run(t, "info", "$argon2id$v=16$m=8,t=1,p=1$c2FsdHNhbHQ$aGFzaGhhc2g")
+	assert.Equal(t, 2, code)
+	assert.Contains(t, stderr, "unsupported argon2 version")
+}
