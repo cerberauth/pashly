@@ -101,7 +101,7 @@ pashly verify --hash-file ./exported-auth0-hash.json --stdin
 echo "exit=$?"   # use in a CI/cutover script to gate on real user data
 
 # Verify against a Django-formatted hash pulled from a database dump
-pashly verify --hash 'pbkdf2_sha256$720000$...$...' --password-file ./attempt.txt
+pashly verify --hash 'pbkdf2_sha256$1500000$...$...' --password-file ./attempt.txt
 
 # Force interpretation as a specific legacy format during a phpBB/Drupal 7 migration
 pashly verify --hash '$P$...' --algorithm phpass --stdin

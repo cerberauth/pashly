@@ -23,10 +23,12 @@ type djangoAdapter struct{ rawPassword }
 func (djangoAdapter) Name() string        { return NameDjango }
 func (djangoAdapter) AlgorithmID() string { return hash.IDPbkdf2Sha256 }
 
-// djangoDefaultIterations tracks Django's own current PBKDF2PasswordHasher
-// default, which upstream periodically raises; operators should override
-// via --iterations if their Django version's default differs.
-const djangoDefaultIterations = 720000
+// djangoDefaultIterations is PBKDF2PasswordHasher.iterations as of Django
+// 6.1 (django/contrib/auth/hashers.py). Upstream raises it every release
+// (5.0: 720000, 5.1: 870000, 5.2: 1000000, 6.0: 1200000, 6.1: 1500000), so
+// re-check it against the latest release; operators on another Django
+// version can override it via --iterations.
+const djangoDefaultIterations = 1_500_000
 
 const djangoSaltLength = 12
 

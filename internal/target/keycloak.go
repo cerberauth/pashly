@@ -16,9 +16,11 @@ type keycloakAdapter struct{ rawPassword }
 func (keycloakAdapter) Name() string        { return NameKeycloak }
 func (keycloakAdapter) AlgorithmID() string { return hash.IDPbkdf2Sha256 }
 
-// keycloakDefaultIterations matches Keycloak's own current default
-// hashIterations for the pbkdf2-sha256 provider.
-const keycloakDefaultIterations = 27500
+// keycloakDefaultIterations is Pbkdf2Sha256PasswordHashProviderFactory.
+// DEFAULT_ITERATIONS as of Keycloak 26.8 (the old default was 27500). Note
+// that Keycloak's default hash provider is now argon2; this adapter keeps
+// emitting pbkdf2-sha256, which Keycloak still verifies and rehashes on login.
+const keycloakDefaultIterations = 600_000
 
 func (keycloakAdapter) DefaultParams() hash.Params {
 	return hash.Params{Iterations: keycloakDefaultIterations, SaltLength: 16, KeyLength: 32}

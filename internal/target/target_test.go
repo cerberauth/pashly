@@ -247,3 +247,16 @@ func TestTargetsRejectOutOfRangeIterations(t *testing.T) {
 		}
 	}
 }
+
+// TestPlatformDefaults pins the defaults taken from upstream (Django 6.1,
+// Keycloak 26.8). When bumping them, re-check the upstream sources named in
+// the comments next to djangoDefaultIterations and keycloakDefaultIterations.
+func TestPlatformDefaults(t *testing.T) {
+	d, err := Get(NameDjango)
+	require.NoError(t, err)
+	assert.Equal(t, 1_500_000, d.DefaultParams().Iterations)
+
+	k, err := Get(NameKeycloak)
+	require.NoError(t, err)
+	assert.Equal(t, 600_000, k.DefaultParams().Iterations)
+}
