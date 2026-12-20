@@ -88,6 +88,7 @@ func paramsToMap(algorithmID string, p hash.Params) map[string]any {
 		out["r"] = p.R
 		out["p"] = p.P
 	case hash.IDArgon2id, hash.IDArgon2i:
+		out["version"] = hash.Argon2Version
 		out["memory"] = p.Memory
 		out["time"] = p.Time
 		out["parallelism"] = p.Parallelism

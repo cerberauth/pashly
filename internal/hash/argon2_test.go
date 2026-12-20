@@ -80,6 +80,7 @@ func TestArgon2DecodeRejectsUnsafeParams(t *testing.T) {
 	require.NoError(t, err)
 
 	cases := map[string]string{
+		"version 16":        "$argon2id$v=16$m=8,t=1,p=1$c2FsdHNhbHQ$aGFzaGhhc2g",
 		"zero time":         "$argon2id$v=19$m=8,t=0,p=1$c2FsdHNhbHQ$aGFzaGhhc2g",
 		"zero parallelism":  "$argon2id$v=19$m=8,t=1,p=0$c2FsdHNhbHQ$aGFzaGhhc2g",
 		"parallelism > 255": "$argon2id$v=19$m=4096,t=1,p=256$c2FsdHNhbHQ$aGFzaGhhc2g",
