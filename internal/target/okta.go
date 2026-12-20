@@ -28,10 +28,7 @@ func (o oktaAdapter) Hash(password []byte, params hash.Params) (hash.Result, err
 	if err != nil {
 		return hash.Result{}, err
 	}
-	if params.Cost == 0 {
-		params.Cost = oktaDefaultCost
-	}
-	return algo.Hash(password, params)
+	return algo.Hash(password, params.WithDefaults(o.DefaultParams()))
 }
 
 // oktaAlgorithmBcrypt is the credentials.password.hash.algorithm value for

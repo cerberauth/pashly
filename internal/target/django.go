@@ -37,14 +37,9 @@ func (djangoAdapter) DefaultParams() hash.Params {
 }
 
 func (d djangoAdapter) Hash(password []byte, params hash.Params) (hash.Result, error) {
-	if params.Iterations == 0 {
-		params.Iterations = djangoDefaultIterations
-	}
-	if params.SaltLength == 0 {
-		params.SaltLength = djangoSaltLength
-	}
-	if params.KeyLength == 0 {
-		params.KeyLength = 32
+	params = params.WithDefaults(d.DefaultParams())
+	if err := params.Validate(d.AlgorithmID()); err != nil {
+		return hash.Result{}, err
 	}
 	salt, err := randomASCIIString(params.SaltLength)
 	if err != nil {
