@@ -55,8 +55,8 @@ func (s scryptAlgorithm) Decode(encoded string) (Result, error) {
 		return Result{}, fmt.Errorf("not a valid scrypt hash")
 	}
 	ln, err := strconv.Atoi(m[1])
-	if err != nil || ln < 1 || ln > scryptMaxLn {
-		return Result{}, fmt.Errorf("scrypt ln must be between 1 and %d, got %s", scryptMaxLn, m[1])
+	if err != nil || ln < 1 || ln > ScryptMaxLn {
+		return Result{}, fmt.Errorf("scrypt ln must be between 1 and %d, got %s", ScryptMaxLn, m[1])
 	}
 	r, err := strconv.Atoi(m[2])
 	if err != nil {

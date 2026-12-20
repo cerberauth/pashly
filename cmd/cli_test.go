@@ -252,3 +252,46 @@ func TestInfoRejectsArgon2OldVersion(t *testing.T) {
 	assert.Equal(t, 2, code)
 	assert.Contains(t, stderr, "unsupported argon2 version")
 }
+
+func TestHashRejectsBadTuningFlags(t *testing.T) {
+	cases := map[string]struct {
+		args []string
+		want string
+	}{
+		"bcrypt cost too low":             {[]string{"-a", "bcrypt", "--cost", "1"}, "bcrypt cost must be between 4 and 31"},
+		"bcrypt cost too high":            {[]string{"-a", "bcrypt", "--cost", "32"}, "bcrypt cost must be between 4 and 31"},
+		"explicit zero":                   {[]string{"-a", "bcrypt", "--cost", "0"}, "--cost must be at least 1"},
+		"negative":                        {[]string{"-a", "pbkdf2-sha256", "--iterations", "-5"}, "--iterations must be at least 1"},
+		"scrypt ln overflow":              {[]string{"-a", "scrypt", "--iterations", "64"}, "log2(N)"},
+		"scrypt ln too memory-hungry":     {[]string{"-a", "scrypt", "--iterations", "31"}, "bytes of memory"},
+		"argon2 parallelism > 255":        {[]string{"-a", "argon2id", "--parallelism", "256"}, "parallelism must be between 1 and 255"},
+		"argon2 memory overflow":          {[]string{"-a", "argon2id", "--memory", "4294967297"}, "too large"},
+		"salt length too large":           {[]string{"-a", "argon2id", "--salt-length", "99999999999"}, "--salt-length must be at most"},
+		"memory with bcrypt":              {[]string{"-a", "bcrypt", "--memory", "99"}, "--memory does not apply to bcrypt"},
+		"parallelism with pbkdf2":         {[]string{"-a", "pbkdf2-sha256", "--parallelism", "4"}, "--parallelism does not apply to pbkdf2-sha256"},
+		"salt-length with bcrypt":         {[]string{"-a", "bcrypt", "--salt-length", "8"}, "--salt-length does not apply to bcrypt"},
+		"cost with target":                {[]string{"--target", "django", "--cost", "10"}, "--cost does not apply to pbkdf2-sha256"},
+		"iterations with a bcrypt target": {[]string{"--target", "auth0", "--iterations", "10"}, "--iterations does not apply to bcrypt"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			args := append([]string{"hash", "--password", "x"}, c.args...)
+			stdout, stderr, code := run(t, args...)
+			assert.Equal(t, 2, code)
+			assert.Empty(t, strings.TrimSpace(stdout))
+			assert.Contains(t, stderr, c.want)
+		})
+	}
+}
+
+func TestHashAcceptsApplicableTuningFlags(t *testing.T) {
+	for _, args := range [][]string{
+		{"-a", "bcrypt", "--cost", "4"},
+		{"-a", "scrypt", "--iterations", "10", "--parallelism", "2"},
+		{"-a", "argon2id", "--iterations", "1", "--memory", "64", "--parallelism", "2", "--salt-length", "8", "--key-length", "16"},
+		{"-a", "pbkdf2-sha256", "--iterations", "1000", "--salt-length", "8", "--key-length", "16"},
+	} {
+		_, stderr, code := run(t, append([]string{"hash", "--password", "x"}, args...)...)
+		assert.Equal(t, 0, code, "%v: %s", args, stderr)
+	}
+}

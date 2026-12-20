@@ -79,6 +79,12 @@ parameters automatically; it cannot be combined with `-a/--algorithm`.
 Tuning flags (`--cost`, `--iterations`, ...) still work under `--target`
 to override that platform's defaults.
 
+Tuning flags are validated: values must be in range for the algorithm (for
+example bcrypt `--cost` 4-31, scrypt `--iterations` is log2(N), argon2
+`--parallelism` 1-255), and a flag that doesn't apply to the selected
+algorithm (such as `--memory` with bcrypt) is an error instead of being
+silently ignored.
+
 ### `pashly verify` — verify a password against a hash
 
 ```sh

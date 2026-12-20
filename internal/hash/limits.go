@@ -10,8 +10,8 @@ const (
 	// highest, OWASP's pbkdf2-sha1 recommendation, is 1.3M).
 	MaxPBKDF2Iterations = 100_000_000
 
-	// scryptMaxLn bounds log2(N) before computing 1<<ln.
-	scryptMaxLn = 32
+	// ScryptMaxLn bounds log2(N) before computing 1<<ln.
+	ScryptMaxLn = 32
 )
 
 // scryptMaxMemoryBytes caps scrypt's 128*r*N working memory (4 GiB). It is
