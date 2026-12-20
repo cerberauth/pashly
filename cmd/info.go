@@ -29,16 +29,16 @@ var infoCmd = &cobra.Command{
 
 // encodingLabel describes each algorithm's canonical string encoding for
 // `info` output.
-const encodingPHCPassslib = "PHC-style (passlib convention)"
+const encodingPHCPbkdf2 = "PHC-style (pashly convention)"
 
 var encodingLabel = map[string]string{
 	hash.IDBcrypt:       "bcrypt native ($2a$/$2b$/$2y$)",
 	hash.IDArgon2id:     "PHC string format",
 	hash.IDArgon2i:      "PHC string format",
 	hash.IDScrypt:       "PHC-style (pashly convention)",
-	hash.IDPbkdf2Sha1:   encodingPHCPassslib,
-	hash.IDPbkdf2Sha256: encodingPHCPassslib,
-	hash.IDPbkdf2Sha512: encodingPHCPassslib,
+	hash.IDPbkdf2Sha1:   encodingPHCPbkdf2,
+	hash.IDPbkdf2Sha256: encodingPHCPbkdf2,
+	hash.IDPbkdf2Sha512: encodingPHCPbkdf2,
 	hash.IDMD5Crypt:     "legacy md5crypt ($1$)",
 	hash.IDPhpass:       "legacy phpass portable hash ($P$/$H$)",
 	hash.IDSha256Crypt:  "legacy sha256-crypt ($5$)",
