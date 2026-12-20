@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"fmt"
+	"math"
+	"slices"
 	"time"
 
 	"github.com/cerberauth/pashly/internal/hash"
@@ -30,8 +32,19 @@ var hashCmd = &cobra.Command{
 		if hashTarget != "" && cmd.Flags().Changed("algorithm") {
 			return fmt.Errorf("--algorithm and --target are mutually exclusive; --target already selects the platform's algorithm")
 		}
-		if hashCost < 0 || hashIterations < 0 || hashMemory < 0 || hashParallel < 0 || hashSaltLength < 0 || hashKeyLength < 0 {
-			return fmt.Errorf("--cost, --iterations, --memory, --parallelism, --salt-length, and --key-length must not be negative")
+		algorithmID := hashAlgorithm
+		if hashTarget != "" {
+			adapter, err := target.Get(hashTarget)
+			if err != nil {
+				return err
+			}
+			algorithmID = adapter.AlgorithmID()
+		}
+		if algorithmID == "" {
+			algorithmID = hash.IDArgon2id
+		}
+		if err := validateTuningFlags(cmd, algorithmID); err != nil {
+			return err
 		}
 
 		password, err := readPassword(hashPasswordFlags)
@@ -39,14 +52,13 @@ var hashCmd = &cobra.Command{
 			return err
 		}
 
-		var encoded, algorithmID string
+		var encoded string
 
 		if hashTarget != "" {
 			adapter, err := target.Get(hashTarget)
 			if err != nil {
 				return err
 			}
-			algorithmID = adapter.AlgorithmID()
 			params := paramsForAlgorithm(algorithmID, rawParams()).WithDefaults(adapter.DefaultParams())
 
 			hashStart := time.Now()
@@ -59,10 +71,6 @@ var hashCmd = &cobra.Command{
 				return err
 			}
 		} else {
-			algorithmID = hashAlgorithm
-			if algorithmID == "" {
-				algorithmID = hash.IDArgon2id
-			}
 			algo, err := hash.Get(algorithmID)
 			if err != nil {
 				return err
@@ -87,17 +95,79 @@ var hashCmd = &cobra.Command{
 	},
 }
 
+// Names of the tuning flags.
+const (
+	flagCost        = "cost"
+	flagIterations  = "iterations"
+	flagMemory      = "memory"
+	flagParallelism = "parallelism"
+	flagSaltLength  = "salt-length"
+	flagKeyLength   = "key-length"
+)
+
+// maxLength bounds --salt-length and --key-length; it is far above any
+// real salt or key, and stops a typo from allocating gigabytes.
+const maxLength = 1024
+
+// flagApplicability lists, per algorithm, which tuning flags it reads.
+var flagApplicability = map[string][]string{
+	hash.IDBcrypt:       {flagCost},
+	hash.IDScrypt:       {flagIterations, flagParallelism, flagSaltLength, flagKeyLength},
+	hash.IDArgon2id:     {flagIterations, flagMemory, flagParallelism, flagSaltLength, flagKeyLength},
+	hash.IDArgon2i:      {flagIterations, flagMemory, flagParallelism, flagSaltLength, flagKeyLength},
+	hash.IDPbkdf2Sha1:   {flagIterations, flagSaltLength, flagKeyLength},
+	hash.IDPbkdf2Sha256: {flagIterations, flagSaltLength, flagKeyLength},
+	hash.IDPbkdf2Sha512: {flagIterations, flagSaltLength, flagKeyLength},
+}
+
+// validateTuningFlags rejects tuning flags that were set explicitly but do
+// not apply to the selected algorithm, or whose value is out of range. It
+// runs before any conversion to the narrower Params field types, so none of
+// those conversions can wrap.
+func validateTuningFlags(cmd *cobra.Command, algorithmID string) error {
+	flags := []struct {
+		name  string
+		value int
+	}{
+		{flagCost, hashCost},
+		{flagIterations, hashIterations},
+		{flagMemory, hashMemory},
+		{flagParallelism, hashParallel},
+		{flagSaltLength, hashSaltLength},
+		{flagKeyLength, hashKeyLength},
+	}
+	for _, f := range flags {
+		if !cmd.Flags().Changed(f.name) {
+			continue
+		}
+		if !slices.Contains(flagApplicability[algorithmID], f.name) {
+			return fmt.Errorf("--%s does not apply to %s", f.name, algorithmID)
+		}
+		switch {
+		case f.value < 1:
+			return fmt.Errorf("--%s must be at least 1, got %d", f.name, f.value)
+		case f.name == flagIterations && algorithmID == hash.IDScrypt && f.value > hash.ScryptMaxLn:
+			return fmt.Errorf("--iterations is log2(N) for scrypt and must be between 1 and %d, got %d", hash.ScryptMaxLn, f.value)
+		case (f.name == flagSaltLength || f.name == flagKeyLength) && f.value > maxLength:
+			return fmt.Errorf("--%s must be at most %d, got %d", f.name, maxLength, f.value)
+		case f.value > math.MaxInt32:
+			return fmt.Errorf("--%s is too large, got %d", f.name, f.value)
+		}
+	}
+	return nil
+}
+
 // rawParams reflects the user's raw CLI flags before algorithm-specific
 // reinterpretation; --iterations is deliberately left in its own field
 // here and only mapped onto N/Time/Iterations by paramsForAlgorithm, since
 // its meaning (scrypt log2(N) / argon2 time cost / pbkdf2 iteration count)
 // depends on which algorithm is selected.
-// rawParams is only reached after RunE has already rejected negative flag
+// rawParams is only reached after validateTuningFlags has bounded the flag
 // values, so these int -> uint32 conversions cannot wrap.
 func rawParams() hash.Params {
 	return hash.Params{
 		Cost:        hashCost,
-		Parallelism: uint32(hashParallel), // #nosec G115 -- validated non-negative in RunE
+		Parallelism: uint32(hashParallel), // #nosec G115 -- bounded by validateTuningFlags
 		SaltLength:  hashSaltLength,
 		KeyLength:   hashKeyLength,
 	}
@@ -116,10 +186,10 @@ func paramsForAlgorithm(algorithmID string, p hash.Params) hash.Params {
 		}
 	case hash.IDArgon2id, hash.IDArgon2i:
 		if hashIterations > 0 {
-			p.Time = uint32(hashIterations) // #nosec G115 -- validated non-negative in RunE
+			p.Time = uint32(hashIterations) // #nosec G115 -- bounded by validateTuningFlags
 		}
 		if hashMemory > 0 {
-			p.Memory = uint32(hashMemory) // #nosec G115 -- validated non-negative in RunE
+			p.Memory = uint32(hashMemory) // #nosec G115 -- bounded by validateTuningFlags
 		}
 	case hash.IDPbkdf2Sha1, hash.IDPbkdf2Sha256, hash.IDPbkdf2Sha512:
 		if hashIterations > 0 {
@@ -147,12 +217,12 @@ func printHashResult(algorithmID, encoded, format string) error {
 func init() {
 	hashCmd.Flags().StringVarP(&hashAlgorithm, "algorithm", "a", "argon2id", fmt.Sprintf("hash algorithm (%v)", hashableAlgorithmIDs()))
 	hashCmd.Flags().StringVar(&hashTarget, "target", "", fmt.Sprintf("platform preset, overrides --algorithm (%v)", target.Names()))
-	hashCmd.Flags().IntVar(&hashCost, "cost", 0, "bcrypt cost factor (4-31)")
-	hashCmd.Flags().IntVar(&hashIterations, "iterations", 0, "scrypt N as log2(N) / argon2 time cost / pbkdf2 iteration count")
-	hashCmd.Flags().IntVar(&hashMemory, "memory", 0, "argon2 memory in KiB")
-	hashCmd.Flags().IntVar(&hashParallel, "parallelism", 0, "argon2 parallelism")
-	hashCmd.Flags().IntVar(&hashSaltLength, "salt-length", 0, "salt length in bytes")
-	hashCmd.Flags().IntVar(&hashKeyLength, "key-length", 0, "derived key length in bytes")
+	hashCmd.Flags().IntVar(&hashCost, flagCost, 0, "bcrypt cost factor (4-31)")
+	hashCmd.Flags().IntVar(&hashIterations, flagIterations, 0, "scrypt N as log2(N) / argon2 time cost / pbkdf2 iteration count")
+	hashCmd.Flags().IntVar(&hashMemory, flagMemory, 0, "argon2 memory in KiB")
+	hashCmd.Flags().IntVar(&hashParallel, flagParallelism, 0, "argon2 parallelism")
+	hashCmd.Flags().IntVar(&hashSaltLength, flagSaltLength, 0, "salt length in bytes")
+	hashCmd.Flags().IntVar(&hashKeyLength, flagKeyLength, 0, "derived key length in bytes")
 	hashCmd.Flags().StringVar(&hashFormat, "format", "raw", "output format: raw | json")
 
 	hashCmd.Flags().StringVar(&hashPasswordFlags.password, "password", "", "password to hash (warning: prefer --stdin or --password-file)")
